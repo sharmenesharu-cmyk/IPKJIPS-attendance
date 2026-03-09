@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>JIPS Attendance System</title>
+<style>
+/* Video Background */
+#bgVideo {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    min-width: 100%;
+    min-height: 100%;
+    z-index: -1;
+    opacity: 0.5;
+}
+
+/* Container styling */
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+}
+
+.container {
+    width: 600px;
+    margin: 30px auto;
+    padding: 20px;
+    background-color: rgba(230,230,230,0.9);
+    border-radius: 10px;
+    box-shadow: 0 0 10px #888;
+    position: relative;
+}
+
+.logo {
+    display: block;
+    margin: 0 auto 10px auto;
+    width: 120px;
+}
+
+h1 {
+    text-align: center;
+    color: #003366;
+}
+
+label {
+    display: block;
+    margin-top: 10px;
+    color: #003366;
+}
+
+input, select, button {
+    width: 100%;
+    padding: 8px;
+    margin-top: 5px;
+    border-radius: 5px;
+    border: 1px solid #003366;
+}
+
+button {
+    background-color: #003366;
+    color: white;
+    font-weight: bold;
+    margin-top: 15px;
+    cursor: pointer;
+}
+
+button:hover {
+    background-color: #0055a5;
+}
+
+#message {
+    margin-top: 10px;
+    text-align: center;
+    color: green;
+}
+
+/* Admin Dashboard */
+#adminDashboard {
+    margin-top: 30px;
+}
+
+#adminDashboard table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+#adminDashboard th, #adminDashboard td {
+    border: 1px solid #003366;
+    padding: 5px;
+    text-align: left;
+}
+
+#adminDashboard th {
+    background-color: #003366;
+    color: white;
+}
+</style>
+</head>
+<body>
+
+<!-- Video Background -->
+<video autoplay muted loop id="bgVideo">
+    <source src="jips.mp4" type="video/mp4">
+</video>
+
+<div class="container">
+    <!-- Logo -->
+    <img src="integeriti.png" alt="JIPS Logo" class="logo">
+
+    <h1>JIPS Attendance System</h1>
+
+    <!-- Attendance Form -->
+    <form id="attendanceForm">
+        <label>Full Name:</label>
+        <input type="text" id="name" required>
+
+        <label>No KP:</label>
+        <input type="text" id="kp" required>
+
+        <label>Category:</label>
+        <select id="category" required>
+            <option value="Anggota">Anggota</option>
+            <option value="Awam">Awam</option>
+            <option value="Pegawai">Pegawai</option>
+        </select>
+
+        <label>Department:</label>
+        <input type="text" id="department" value="Jabatan Integriti dan Pematuhan Standard (JIPS)" readonly>
+
+        <label>Date:</label>
+        <input type="text" id="date" readonly>
+
+        <button type="submit">Submit Attendance</button>
+    </form>
+    <p id="message"></p>
+
+    <!-- Admin Dashboard (password: admin123) -->
+    <div id="adminSection">
+        <h2>Admin Login</h2>
+        <input type="password" id="adminPass" placeholder="Enter admin password">
+        <button id="adminLogin">Login</button>
+        <div id="adminDashboard" style="display:none;">
+            <h2>Attendance Records</h2>
+            <table id="recordsTable">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>No KP</th>
+                        <th>Category</th>
+                        <th>Department</th>
+                        <th>Date</th>
+                        <th>Edit</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+// Auto-fill date
+document.getElementById('date').value = new Date().toLocaleDateString();
+
+// Load records from localStorage
+function loadRecords() {
+    return JSON.parse(localStorage.getItem('jipsRecords') || '[]');
+}
+
+// Save records to localStorage
+function saveRecords(records) {
+    localStorage.setItem('jipsRecords', JSON.stringify(records));
+}
+
+// Render admin table
+function renderAdminTable() {
+    const records = loadRecords();
+    const tbody = document.querySelector('#recordsTable tbody');
+    tbody.innerHTML = '';
+    records.forEach((rec,index) => {
+        tbody.innerHTML += `
+            <tr>
+                <td>${rec.name}</td>
+                <td>${rec.kp}</td>
+                <td>${rec.category}</td>
+                <td>${rec.department}</td>
+                <td>${rec.date}</td>
+                <td><button onclick="editRecord(${index})">Edit</button></td>
+            </tr>
+        `;
+    });
+}
+
+// Edit record
+function editRecord(index) {
+    const records = loadRecords();
+    const rec = records[index];
+    document.getElementById('name').value = rec.name;
+    document.getElementById('kp').value = rec.kp;
+    document.getElementById('category').value = rec.category;
+    document.getElementById('department').value = rec.department;
+    document.getElementById('date').value = rec.date;
+
+    // Remove old record on submit to replace
+    records.splice(index,1);
+    saveRecords(records);
+    renderAdminTable();
+}
+
+// Attendance form submit
+document.getElementById('attendanceForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    const name = document.getElementById('name').value;
+    const kp = document.getElementById('kp').value;
+    const category = document.getElementById('category').value;
+    const department = document.getElementById('department').value;
+    const date = document.getElementById('date').value;
+
+    const records = loadRecords();
+
+    // Check if KP + Date exists (re-edit)
+    const index = records.findIndex(x => x.kp === kp && x.date === date);
+    if(index>=0) records.splice(index,1);
+
+    records.push({name,kp,category,department,date});
+    saveRecords(records);
+
+    document.getElementById('message').innerText = "Attendance submitted!";
+    this.reset();
+    document.getElementById('date').value = new Date().toLocaleDateString();
+    document.getElementById('department').value = "Jabatan Integriti dan Pematuhan Standard (JIPS)";
+    renderAdminTable();
+});
+
+// Admin login
+document.getElementById('adminLogin').addEventListener('click', function(){
+    const pass = document.getElementById('adminPass').value;
+    if(pass === 'admin123'){
+        document.getElementById('adminDashboard').style.display = 'block';
+        renderAdminTable();
+    } else {
+        alert('Wrong password!');
+    }
+});
+</script>
+</body>
+</html>
